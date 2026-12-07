@@ -3,7 +3,9 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using ManhwaReader.App.Controls;
+using ManhwaReader.App.Localization;
 using ManhwaReader.App.Settings;
+using ManhwaReader.Core;
 using ManhwaReader.Core.Comics;
 using ManhwaReader.Core.Imaging;
 
@@ -38,14 +40,16 @@ public partial class MainWindow : Window
     public MainWindow(string? startupPath)
     {
         Diag.Log("MainWindow ctor begin");
+
+        _settings = AppSettings.Load();
+        Strings.SetLanguage(_settings.Language);
+
         InitializeComponent();
         Diag.Log("InitializeComponent done");
 
         _startupPath = startupPath ?? Environment.GetCommandLineArgs()
             .Skip(1)
             .FirstOrDefault(arg => !arg.StartsWith("--"));
-
-        _settings = AppSettings.Load();
 
         Browser.PaneActivated += (_, _) => SetActivePane(Pane.Left);
         Viewer.PaneActivated += (_, _) => SetActivePane(Pane.Right);
@@ -89,8 +93,28 @@ public partial class MainWindow : Window
         _initialised = true;
 
         ApplySettings();
+        ApplyLanguage();
         OpenStartupPath();
         SetActivePane(Pane.Left);
+    }
+
+    /// <summary>Applica (o riapplica) la lingua corrente a tutta l'interfaccia.</summary>
+    private void ApplyLanguage()
+    {
+        Strings.SetLanguage(_settings.Language);
+        FlowDirection = Strings.FlowDirection;
+
+        Browser.ApplyLanguage();
+        Viewer.ApplyLanguage();
+
+        UpdateTitle();
+    }
+
+    private void UpdateTitle()
+    {
+        Title = _chapter is null
+            ? "ManhwaReader"
+            : Strings.Format("window.title", _chapter.Title, _chapter.Pages.Count);
     }
 
     private void ApplySettings()
@@ -118,12 +142,12 @@ public partial class MainWindow : Window
         var error = _settings.Save();
         if (error is not null)
         {
-            MessageBox.Show(this,
-                $"Non è stato possibile salvare le preferenze:{Environment.NewLine}{error}",
+            MessageBox.Show(this, Strings.Format("error.settingsSave", error),
                 "ManhwaReader", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         ApplySettings();
+        ApplyLanguage();
     }
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
@@ -173,13 +197,14 @@ public partial class MainWindow : Window
         _loadCts = cts;
         _loading = true;
 
-        Viewer.ShowMessage($"Apertura di {Path.GetFileName(path)}…");
+        Viewer.ShowMessage("viewer.opening", Path.GetFileName(path));
         Browser.SetPageInfo(0, 0);
         DisposeChapter();
 
         try
         {
-            var progress = new Progress<string>(text => Viewer.ShowMessage(text));
+            var progress = new Progress<(int Done, int Total)>(p =>
+                Viewer.ShowMessage("viewer.progress", p.Done, p.Total));
 
             var (chapter, sizes) = await Task.Run(() =>
             {
@@ -204,15 +229,21 @@ public partial class MainWindow : Window
             _chapter = chapter;
             Viewer.SetChapter(chapter, sizes);
             Browser.SetPageInfo(0, chapter.Pages.Count);
-            Title = $"{chapter.Title} — ManhwaReader ({chapter.Pages.Count} tavole)";
+            UpdateTitle();
         }
         catch (OperationCanceledException)
         {
             // apertura superata da un'altra selezione
         }
+        catch (ComicException ex)
+        {
+            Viewer.ShowError(ex.Key, ex.Arguments);
+            Browser.SetPageInfo(0, 0);
+            Title = "ManhwaReader";
+        }
         catch (Exception ex)
         {
-            Viewer.ShowMessage(ex.Message, isError: true);
+            Viewer.ShowRawError(ex.Message);
             Browser.SetPageInfo(0, 0);
             Title = "ManhwaReader";
         }

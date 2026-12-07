@@ -37,7 +37,7 @@
 
   <Fragment>
     <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
-      <Files Include="publish\**" />
+      <Files Include="$(var.PublishFolder)\**" />
     </ComponentGroup>
   </Fragment>
 

@@ -58,11 +58,42 @@ dialog). Chiudere con la X applica le modifiche, `Annulla` le scarta.
 - cache immagini in MB (si applica al capitolo successivo);
 - spazio fra le tavole in pixel (0 = tavole unite, come prima);
 - sfondo del lettore: nero, scuro, grigio, bianco, seppia;
+- **lingua dell'interfaccia** (undici lingue, si applica subito dopo Salva);
 - cartella iniziale all'avvio.
 
 La larghezza del pannello sinistro viene salvata automaticamente quando trascini la divisione
 o chiudi l'app.
 
+## Lingue
+
+L'interfaccia è tradotta in undici lingue (le dieci più parlate al mondo più l'italiano):
+
+| Codice | Lingua | Note |
+| --- | --- | --- |
+| `it` | Italiano | predefinita |
+| `en` | English | ripiego per le traduzioni mancanti |
+| `zh` | 中文 | |
+| `hi` | हिन्दी | |
+| `es` | Español | |
+| `fr` | Français | |
+| `ar` | العربية | layout da destra a sinistra |
+| `bn` | বাংলা | |
+| `ru` | Русский | |
+| `pt` | Português | |
+| `ur` | اردو | layout da destra a sinistra |
+
+La lingua si sceglie in Preferenze → Lingua, viene salvata in `settings.json`
+(`"Language": "en"`) e si applica subito, senza riavviare. Per arabo e urdu anche l'intera
+finestra passa a `FlowDirection.RightToLeft` (pannelli e barre specchiati).
+
+Tutte le frasi stanno in un solo file, [Strings.cs](src/ManhwaReader.App/Localization/Strings.cs):
+ogni riga contiene la stessa frase in tutte le lingue, nell'ordine di `Strings.Languages`.
+Per aggiungere una lingua si aggiunge una voce in `Languages` e un valore per ogni riga; per
+controllare che non manchino traduzioni:
+
+```powershell
+dotnet run --project src/ManhwaReader.App -- --check-strings report.txt
+```
 ## Formati
 
 - cartella con immagini `.webp`, `.jpg`, `.jpeg`, `.png` (un capitolo per cartella)
@@ -129,6 +160,71 @@ dotnet run --project src/ManhwaReader.App -- --stress "D:\p3p\qualche archivio.z
 
 In una shell confinata (sandbox DSH) la compilazione della soluzione richiede
 `-m:1 -nr:false`, perché il ripristino multi-progetto usa named pipe non consentite.
+
+## Installazione (MSI)
+
+Ci sono due pacchetti, con lo stesso prodotto e lo stesso `UpgradeCode` (si possono installare
+uno sopra l'altro):
+
+| Pacchetto | Dimensione | Prerequisito |
+| --- | --- | --- |
+| `ManhwaReader-1.0.0.msi` | ~4 MB | .NET 10 Desktop Runtime (x64) |
+| `ManhwaReader-1.0.0-standalone.msi` | ~55 MB | nessuno (runtime incluso) |
+
+```powershell
+.\installer\build-all.ps1          # crea tutti e due
+.\installer\build-msi.ps1          # solo il leggero
+.\installer\build-msi.ps1 -SelfContained   # solo l'autonomo
+```
+
+Entrambi:
+
+- installano in `C:\Program Files\ManhwaReader` (perMachine, serve l'elevazione);
+- creano la scorciatoia nel menu Start e sul desktop;
+- si disinstallano da "App e funzionalità";
+- usano `UpgradeCode` fisso: le versioni successive si installano sopra la precedente
+  (`MajorUpgrade`, con blocco dei downgrade).
+
+Se manca .NET, l'app framework-dependent lo segnala all'avvio con il link per scaricarlo;
+l'autonomo non richiede nulla.
+
+Per una nuova versione aggiornare `Version` in `installer\ManhwaReader.wxs` e il parametro
+`-Version` degli script.
+
+WiX Toolset v7 richiede l'accettazione della EULA OSMF: gli script passano `-acceptEula wix7`
+per la singola build; per renderla permanente: `wix eula accept wix7`.
+
+### Installer autonomo (runtime incluso)
+
+Un MSI che non richieda .NET sul PC di destinazione si costruisce con `-SelfContained`: il
+runtime viene copiato dentro il pacchetto (il MSI passa da ~4 MB a ~55 MB). Servono i tre
+runtime pack di .NET 10 x64, da scaricare **col browser** su una macchina con rete e copiare
+in una cartella (es. `C:\packs`):
+
+| Pacchetto | URL |
+| --- | --- |
+| `Microsoft.NETCore.App.Runtime.win-x64` 10.0.13 | `https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.win-x64/10.0.13/microsoft.netcore.app.runtime.win-x64.10.0.13.nupkg` |
+| `Microsoft.WindowsDesktop.App.Runtime.win-x64` 10.0.13 | `https://api.nuget.org/v3-flatcontainer/microsoft.windowsdesktop.app.runtime.win-x64/10.0.13/microsoft.windowsdesktop.app.runtime.win-x64.10.0.13.nupkg` |
+| `Microsoft.AspNetCore.App.Runtime.win-x64` 10.0.13 | `https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.app.runtime.win-x64/10.0.13/microsoft.aspnetcore.app.runtime.win-x64.10.0.13.nupkg` |
+
+Poi:
+
+```powershell
+.\installer\build-msi.ps1 -SelfContained -PacksFolder C:\packs
+```
+
+`-PacksFolder` crea un NuGet.config temporaneo con la sola cartella dei pack, così il restore
+non prova a contattare nuget.org (che in questa macchina non risponde). Se invece il PC ha
+rete da una shell normale, basta senza opzioni:
+
+```powershell
+dotnet publish src\ManhwaReader.App -c Release -r win-x64 --self-contained true
+```
+
+e NuGet scarica i pack da solo nel cache utente.
+
+La versione dei pack deve stare nella stessa banda del runtime (10.0.x): con 10.0.13 si
+incorpora quel runtime.
 
 ## Pubblicazione
 

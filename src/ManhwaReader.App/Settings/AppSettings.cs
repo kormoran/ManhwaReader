@@ -29,6 +29,9 @@ public sealed class AppSettings
 
     public string ReaderBackground { get; set; } = "scuro";
 
+    /// <summary>Codice della lingua dell'interfaccia (it, en, zh, hi, es, fr, ar, bn, ru, pt, ur).</summary>
+    public string Language { get; set; } = "it";
+
     public string? StartFolder { get; set; }
 
     /// <summary>Percorso del file, sovrascrivibile con MANHWA_SETTINGS (usato dai test).</summary>
@@ -126,7 +129,12 @@ public sealed class AppSettings
 
         yield return FilePath;
 
-        // Ripiego: accanto all'exe, se nella cartella utente non si può scrivere.
+        // Ripieghi: cartella roaming, poi accanto all'exe (installazioni in Program Files
+        // dove l'utente non può scrivere nella cartella dell'applicazione).
+        yield return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "ManhwaReader", "settings.json");
+
         yield return Path.Combine(AppContext.BaseDirectory, "ManhwaReader.settings.json");
     }
 

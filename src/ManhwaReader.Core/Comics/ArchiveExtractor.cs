@@ -130,12 +130,11 @@ public static class ArchiveExtractor
 
         if (sevenZip is null && tar is null)
         {
-            throw new InvalidOperationException(
-                "Per aprire gli archivi RAR/TAR compressi serve 7-Zip (7z.exe) oppure tar. Installa 7-Zip e riprova.");
+            throw new ComicException("error.archiveTool");
         }
 
-        throw new InvalidDataException(
-            "Estrazione dell'archivio non riuscita." + Environment.NewLine + string.Join(Environment.NewLine, errors));
+        System.Diagnostics.Debug.WriteLine("Estrazione non riuscita: " + string.Join(" | ", errors));
+        throw new ComicException("error.extractFailed");
     }
 
     private static (int Code, string Output) Run(string exe, string[] args, string workingDirectory, CancellationToken cancellationToken)
@@ -164,7 +163,7 @@ public static class ArchiveExtractor
             lock (output) output.AppendLine(e.Data);
         };
 
-        if (!process.Start()) throw new InvalidOperationException($"Impossibile avviare {exe}.");
+        if (!process.Start()) throw new ComicException("error.startFailed", exe);
 
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
@@ -172,7 +171,7 @@ public static class ArchiveExtractor
         if (!process.WaitForExit((int)TimeSpan.FromMinutes(15).TotalMilliseconds))
         {
             try { process.Kill(entireProcessTree: true); } catch { /* best effort */ }
-            throw new TimeoutException($"Estrazione troppo lunga con {Path.GetFileName(exe)}.");
+            throw new ComicException("error.extractTimeout", Path.GetFileName(exe));
         }
 
         process.WaitForExit();

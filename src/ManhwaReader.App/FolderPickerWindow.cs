@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using ManhwaReader.App.Localization;
 using ManhwaReader.Core.Text;
 
 namespace ManhwaReader.App;
@@ -26,7 +27,8 @@ public sealed class FolderPickerWindow : Window
 
     public FolderPickerWindow(string? startDirectory)
     {
-        Title = "Scegli una cartella";
+        Title = Strings.Get("picker.title");
+        FlowDirection = Strings.FlowDirection;
         Width = 600;
         Height = 540;
         MinWidth = 420;
@@ -68,7 +70,7 @@ public sealed class FolderPickerWindow : Window
             Background = PanelBrush,
             Foreground = Freeze(Color.FromRgb(0xE6, 0xE6, 0xE6)),
             BorderBrush = FrameBrush,
-            ToolTip = "Cartella superiore (Backspace)",
+            ToolTip = Strings.Get("browser.tip.up"),
         };
         up.Click += (_, _) => GoUp();
 
@@ -109,12 +111,12 @@ public sealed class FolderPickerWindow : Window
             Margin = new Thickness(0, 14, 0, 0),
         };
 
-        var cancel = MakeButton("Annulla");
+        var cancel = MakeButton(Strings.Get("prefs.cancel"));
         cancel.Margin = new Thickness(0, 0, 10, 0);
         cancel.Click += (_, _) => Close();
         panel.Children.Add(cancel);
 
-        var choose = MakeButton("Seleziona questa cartella");
+        var choose = MakeButton(Strings.Get("picker.choose"));
         choose.IsDefault = true;
         choose.MinWidth = 200;
         choose.Background = Freeze(Color.FromRgb(0x3A, 0x6E, 0xA5));
@@ -134,7 +136,7 @@ public sealed class FolderPickerWindow : Window
     private void Load(string? path)
     {
         _current = path;
-        _pathText.Text = path ?? "Questo PC";
+        _pathText.Text = path ?? Strings.Get("browser.thisPc");
         _pathText.ToolTip = path;
         _items.Clear();
 

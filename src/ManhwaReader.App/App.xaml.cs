@@ -14,6 +14,17 @@ public partial class App : Application
         Diag.Log("OnStartup args=" + string.Join(" | ", e.Args));
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
+        // Diagnostica: "ManhwaReader --check-strings <file>" verifica le traduzioni mancanti.
+        var checkIndex = Array.IndexOf(e.Args, "--check-strings");
+        if (checkIndex >= 0 && checkIndex + 1 < e.Args.Length)
+        {
+            var issues = Localization.Strings.Validate();
+            File.WriteAllLines(e.Args[checkIndex + 1],
+                issues.Count == 0 ? new[] { "OK" } : issues);
+            Shutdown();
+            return;
+        }
+
         // Diagnostica: "ManhwaReader --render-prefs <png>" disegna il dialog delle preferenze.
         var prefsIndex = Array.IndexOf(e.Args, "--render-prefs");
         if (prefsIndex >= 0 && prefsIndex + 1 < e.Args.Length)
@@ -110,7 +121,9 @@ public partial class App : Application
     {
         try
         {
-            var window = new PreferencesWindow(new Settings.AppSettings());
+            var settings = Settings.AppSettings.Load();
+            Localization.Strings.SetLanguage(settings.Language);
+            var window = new PreferencesWindow(settings);
             if (window.Content is not FrameworkElement content)
             {
                 File.WriteAllText(target + ".error.txt", "Contenuto non disponibile.");
@@ -131,7 +144,7 @@ public partial class App : Application
                 Child = content,
             };
 
-            var size = new Size(700, 700);
+            var size = new Size(700, 760);
             var bounds = new Rect(size);
 
             for (var pass = 0; pass < 3; pass++)

@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using ManhwaReader.App.Localization;
 using ManhwaReader.Core.Comics;
 using ManhwaReader.Core.Text;
 
@@ -19,7 +21,12 @@ public partial class FileBrowserView : UserControl
     private BrowserItem? _pending;
     private bool _initialised;
     private bool _suppressSelection;
-    private int _currentPage;
+
+    private int _folders;
+    private int _archives;
+    private int _images;
+    private int _page;
+    private int _total;
 
     public FileBrowserView()
     {
@@ -47,23 +54,60 @@ public partial class FileBrowserView : UserControl
     /// <summary>Chiede di saltare a una tavola (numero a partire da 1).</summary>
     public event EventHandler<int>? PageJumpRequested;
 
+    /// <summary>Riapplica i testi tradotti (lingua cambiata o primo avvio).</summary>
+    public void ApplyLanguage()
+    {
+        UpButton.ToolTip = Strings.Get("browser.tip.up");
+        PreferencesButton.ToolTip = Strings.Get("browser.tip.prefs");
+        GotoBox.ToolTip = Strings.Get("browser.tip.goto");
+        PathText.Text = _current ?? Strings.Get("browser.thisPc");
+
+        UpdateStatusText();
+        UpdatePageText();
+    }
+
     /// <summary>Indicatore "Tavola X / Y". Zero significa "nessun capitolo aperto".</summary>
     public void SetPageInfo(int page, int total)
     {
-        PageText.Text = total <= 0
-            ? string.Empty
-            : page <= 0
-                ? $"Tavole: {total}"
-                : $"Tavola {page} / {total}";
+        _page = page;
+        _total = total;
+        UpdatePageText();
+    }
 
-        _currentPage = page;
-        GotoBox.Visibility = total > 0 ? Visibility.Visible : Visibility.Collapsed;
+    private void UpdatePageText()
+    {
+        PageText.Text = _total <= 0
+            ? string.Empty
+            : _page <= 0
+                ? Strings.Format("browser.status.pages", _total)
+                : Strings.Format("browser.page.indicator", _page, _total);
+
+        GotoBox.Visibility = _total > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // Mentre si digita il numero la casella non viene sovrascritta dallo scorrimento.
         if (!GotoBox.IsKeyboardFocusWithin)
         {
-            GotoBox.Text = page > 0 ? page.ToString() : string.Empty;
+            GotoBox.Text = _page > 0 ? _page.ToString(CultureInfo.InvariantCulture) : string.Empty;
         }
+    }
+
+    private void UpdateStatusText()
+    {
+        if (_current is null)
+        {
+            StatusText.Text = Strings.Format("browser.status.units", _items.Count);
+            return;
+        }
+
+        var parts = new List<string>
+        {
+            Strings.Format("browser.status.folders", _folders),
+            Strings.Format("browser.status.archives", _archives),
+        };
+
+        if (_images > 0) parts.Add(Strings.Format("browser.status.pages", _images));
+
+        StatusText.Text = string.Join(" · ", parts);
     }
 
     public void LoadInitial()
@@ -92,7 +136,7 @@ public partial class FileBrowserView : UserControl
         _openTimer.Stop();
         _current = path;
         UpButton.IsEnabled = path is not null;
-        PathText.Text = path ?? "Questo PC";
+        PathText.Text = path ?? Strings.Get("browser.thisPc");
 
         _items.Clear();
 
@@ -104,7 +148,7 @@ public partial class FileBrowserView : UserControl
 
         if (!Directory.Exists(path))
         {
-            StatusText.Text = "Cartella non accessibile";
+            StatusText.Text = Strings.Get("browser.status.denied");
             return;
         }
 
@@ -114,7 +158,7 @@ public partial class FileBrowserView : UserControl
             Kind = BrowserItemKind.Parent,
             Name = "..",
             Path = parent ?? string.Empty,
-            Detail = parent ?? "Questo PC",
+            Detail = parent ?? Strings.Get("browser.thisPc"),
             Glyph = "↰",
         });
 
@@ -174,12 +218,14 @@ public partial class FileBrowserView : UserControl
 
         SortItems();
 
-        var images = CountImages(path);
-        StatusText.Text = Describe(folders, archives, images);
+        _folders = folders;
+        _archives = archives;
+        _images = CountImages(path);
+        UpdateStatusText();
 
         SelectFirst();
 
-        if (images > 0 && _current is not null)
+        if (_images > 0 && _current is not null)
         {
             ChapterRequested?.Invoke(this, path);
         }
@@ -193,13 +239,12 @@ public partial class FileBrowserView : UserControl
             {
                 if (!drive.IsReady) continue;
 
-                var label = string.IsNullOrWhiteSpace(drive.VolumeLabel) ? string.Empty : $"{drive.VolumeLabel} · ";
                 _items.Add(new BrowserItem
                 {
                     Kind = BrowserItemKind.Drive,
                     Name = drive.Name.TrimEnd(Path.DirectorySeparatorChar),
                     Path = drive.RootDirectory.FullName,
-                    Detail = $"{label}{drive.DriveType.ToString().ToLowerInvariant()}",
+                    Detail = drive.VolumeLabel,
                     Glyph = "▣",
                 });
             }
@@ -212,7 +257,7 @@ public partial class FileBrowserView : UserControl
         }
 
         SortItems();
-        StatusText.Text = $"{_items.Count} unità";
+        UpdateStatusText();
         SelectFirst();
     }
 
@@ -243,19 +288,6 @@ public partial class FileBrowserView : UserControl
         if (_current is null) return;
         var parent = Directory.GetParent(_current)?.FullName;
         Navigate(parent);
-    }
-
-    private static string Describe(int folders, int archives, int images)
-    {
-        var parts = new List<string>
-        {
-            $"{folders} {(folders == 1 ? "cartella" : "cartelle")}",
-            $"{archives} {(archives == 1 ? "archivio" : "archivi")}",
-        };
-
-        if (images > 0) parts.Add($"{images} {(images == 1 ? "tavola" : "tavole")}");
-
-        return string.Join(" · ", parts);
     }
 
     private static int CountImages(string directory)
@@ -291,7 +323,9 @@ public partial class FileBrowserView : UserControl
             unit++;
         }
 
-        return unit == 0 ? $"{bytes} {units[unit]}" : $"{value:0.#} {units[unit]}";
+        return unit == 0
+            ? $"{bytes} {units[unit]}"
+            : value.ToString("0.#", CultureInfo.CurrentCulture) + " " + units[unit];
     }
 
     private void OpenPending()
@@ -385,7 +419,7 @@ public partial class FileBrowserView : UserControl
         switch (e.Key)
         {
             case Key.Enter:
-                if (int.TryParse(GotoBox.Text.Trim(), out var page) && page > 0)
+                if (int.TryParse(GotoBox.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var page) && page > 0)
                 {
                     PageJumpRequested?.Invoke(this, page);
                 }
@@ -394,7 +428,7 @@ public partial class FileBrowserView : UserControl
                 break;
 
             case Key.Escape:
-                GotoBox.Text = _currentPage > 0 ? _currentPage.ToString() : string.Empty;
+                GotoBox.Text = _page > 0 ? _page.ToString(CultureInfo.InvariantCulture) : string.Empty;
                 List.Focus();
                 e.Handled = true;
                 break;
@@ -403,6 +437,6 @@ public partial class FileBrowserView : UserControl
 
     private void GotoBox_LostFocus(object sender, RoutedEventArgs e)
     {
-        GotoBox.Text = _currentPage > 0 ? _currentPage.ToString() : string.Empty;
+        GotoBox.Text = _page > 0 ? _page.ToString(CultureInfo.InvariantCulture) : string.Empty;
     }
 }

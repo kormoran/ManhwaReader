@@ -1,13 +1,15 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Media;
+using ManhwaReader.App.Localization;
 using ManhwaReader.App.Settings;
 
 namespace ManhwaReader.App;
 
-/// <summary>Dialog delle preferenze: scorrimento, memoria e aspetto della lettura.</summary>
+/// <summary>Dialog delle preferenze: scorrimento, memoria, aspetto, lingua e avvio.</summary>
 public sealed class PreferencesWindow : Window
 {
     private static readonly Brush PanelBrush = Freeze(Color.FromRgb(0x24, 0x24, 0x24));
@@ -18,15 +20,19 @@ public sealed class PreferencesWindow : Window
     private readonly List<(Slider Slider, string Suffix, Action<double> Apply)> _numbers = new();
     private readonly List<(Button Button, string Tag)> _backgroundButtons = new();
     private readonly TextBox _startFolder = new();
+    private readonly Button _languageButton = new();
+    private readonly ListBox _languageList = new();
+    private Popup? _languagePopup;
     private bool _cancelRequested;
 
     public PreferencesWindow(AppSettings draft)
     {
         _draft = draft;
 
-        Title = "Preferenze";
+        Title = Strings.Get("prefs.title");
+        FlowDirection = Strings.FlowDirection;
         Width = 700;
-        Height = 700;
+        Height = 760;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
@@ -36,18 +42,18 @@ public sealed class PreferencesWindow : Window
 
         Content = BuildContent();
 
-        // I RadioButton si raggruppano solo quando entrano nell'albero visuale:
-        // la selezione va impostata a finestra caricata, altrimenti resta quella del primo.
+        // I controlli che dipendono dallo stato vanno inizializzati a finestra caricata.
         Loaded += (_, _) => ApplyInitialState();
     }
+
+    public AppSettings? Result { get; private set; }
 
     /// <summary>Imposta la selezione iniziale dei controlli (chiamato anche dal render diagnostico).</summary>
     internal void ApplyInitialState()
     {
         UpdateBackgroundButtons();
+        SelectLanguageOption(_draft.Language);
     }
-
-    public AppSettings? Result { get; private set; }
 
     private UIElement BuildContent()
     {
@@ -72,27 +78,30 @@ public sealed class PreferencesWindow : Window
         };
         root.Children.Add(scroll);
 
-        content.Children.Add(Section("Scorrimento"));
-        AddNumber(content, "Freccia su / giù", 20, 300, _draft.ArrowStepPixels, "px",
+        content.Children.Add(Section(Strings.Get("prefs.section.scroll")));
+        AddNumber(content, Strings.Get("prefs.arrow"), 20, 300, _draft.ArrowStepPixels, "px",
             value => _draft.ArrowStepPixels = value);
-        AddNumber(content, "Rotella del mouse", 40, 400, _draft.WheelStepPixels, "px",
+        AddNumber(content, Strings.Get("prefs.wheel"), 40, 400, _draft.WheelStepPixels, "px",
             value => _draft.WheelStepPixels = value);
-        AddNumber(content, "Pagina su / giù", 30, 100, _draft.PageStepRatio * 100, "%",
+        AddNumber(content, Strings.Get("prefs.page"), 30, 100, _draft.PageStepRatio * 100, "%",
             value => _draft.PageStepRatio = value / 100.0);
-        AddNumber(content, "Morbidezza", 10, 300, _draft.ScrollSmoothingMs, "ms",
+        AddNumber(content, Strings.Get("prefs.smoothing"), 10, 300, _draft.ScrollSmoothingMs, "ms",
             value => _draft.ScrollSmoothingMs = value);
 
-        content.Children.Add(Section("Memoria"));
-        AddNumber(content, "Cache immagini", 64, 1024, _draft.CacheMegabytes, "MB",
+        content.Children.Add(Section(Strings.Get("prefs.section.memory")));
+        AddNumber(content, Strings.Get("prefs.cache"), 64, 1024, _draft.CacheMegabytes, "MB",
             value => _draft.CacheMegabytes = (int)Math.Round(value));
 
-        content.Children.Add(Section("Aspetto"));
-        AddNumber(content, "Spazio fra le tavole", 0, 40, _draft.PageGapPixels, "px",
+        content.Children.Add(Section(Strings.Get("prefs.section.appearance")));
+        AddNumber(content, Strings.Get("prefs.gap"), 0, 40, _draft.PageGapPixels, "px",
             value => _draft.PageGapPixels = value);
-        content.Children.Add(Label("Sfondo del lettore"));
+        content.Children.Add(Label(Strings.Get("prefs.background")));
         AddBackgroundPicker(content);
 
-        content.Children.Add(Section("Avvio"));
+        content.Children.Add(Section(Strings.Get("prefs.section.language")));
+        AddLanguagePicker(content);
+
+        content.Children.Add(Section(Strings.Get("prefs.section.startup")));
         AddStartFolderRow(content);
 
         return root;
@@ -107,12 +116,12 @@ public sealed class PreferencesWindow : Window
             Margin = new Thickness(0, 18, 0, 0),
         };
 
-        var reset = MakeButton("Ripristina");
+        var reset = MakeButton(Strings.Get("prefs.reset"));
         reset.Margin = new Thickness(0, 0, 12, 0);
         reset.Click += (_, _) => LoadValues(new AppSettings());
         panel.Children.Add(reset);
 
-        var cancel = MakeButton("Annulla");
+        var cancel = MakeButton(Strings.Get("prefs.cancel"));
         cancel.Margin = new Thickness(0, 0, 10, 0);
         cancel.Click += (_, _) =>
         {
@@ -121,7 +130,7 @@ public sealed class PreferencesWindow : Window
         };
         panel.Children.Add(cancel);
 
-        var save = MakeButton("Salva");
+        var save = MakeButton(Strings.Get("prefs.save"));
         save.IsDefault = true;
         save.Background = Freeze(Color.FromRgb(0x3A, 0x6E, 0xA5));
         save.BorderBrush = Freeze(Color.FromRgb(0x4C, 0x8B, 0xF5));
@@ -184,13 +193,16 @@ public sealed class PreferencesWindow : Window
             Margin = new Thickness(0, 0, 0, 14),
         };
 
-        foreach (var (label, tag) in new[]
+        foreach (var (labelKey, tag) in new[]
                  {
-                     ("Nero", "nero"), ("Scuro", "scuro"), ("Grigio", "grigio"),
-                     ("Bianco", "bianco"), ("Seppia", "seppia"),
+                     ("prefs.color.black", "nero"),
+                     ("prefs.color.dark", "scuro"),
+                     ("prefs.color.gray", "grigio"),
+                     ("prefs.color.white", "bianco"),
+                     ("prefs.color.sepia", "seppia"),
                  })
         {
-            var button = MakeButton(label);
+            var button = MakeButton(Strings.Get(labelKey));
             button.MinWidth = 0;
             button.Margin = new Thickness(0, 0, 8, 0);
 
@@ -219,12 +231,90 @@ public sealed class PreferencesWindow : Window
         }
     }
 
-    private void AddStartFolderRow(StackPanel host)
+    private void AddLanguagePicker(StackPanel host)
     {
-        host.Children.Add(Label("Cartella iniziale"));
+        _languageButton.Width = 260;
+        _languageButton.HorizontalAlignment = HorizontalAlignment.Left;
+        _languageButton.HorizontalContentAlignment = HorizontalAlignment.Left;
+        _languageButton.Padding = new Thickness(10, 6, 10, 6);
+        _languageButton.Background = PanelBrush;
+        _languageButton.Foreground = Freeze(Color.FromRgb(0xE6, 0xE6, 0xE6));
+        _languageButton.BorderBrush = FrameBrush;
+        _languageButton.BorderThickness = new Thickness(1);
+        SetLanguageButtonText(NativeName(_draft.Language));
+        _languageButton.Click += (_, _) =>
+        {
+            if (_languagePopup is null) return;
+            _languagePopup.IsOpen = !_languagePopup.IsOpen;
+        };
+
+        _languageList.Width = 260;
+        _languageList.MaxHeight = 280;
+        _languageList.ItemsSource = Strings.Languages;
+        _languageList.DisplayMemberPath = nameof(LanguageOption.NativeName);
+        _languageList.Background = Freeze(Color.FromRgb(0x24, 0x24, 0x24));
+        _languageList.Foreground = Freeze(Color.FromRgb(0xE6, 0xE6, 0xE6));
+        _languageList.BorderBrush = FrameBrush;
+        _languageList.SelectionChanged += OnLanguageSelected;
+
+        _languagePopup = new Popup
+        {
+            PlacementTarget = _languageButton,
+            Placement = PlacementMode.Bottom,
+            StaysOpen = false,
+            AllowsTransparency = true,
+            Child = new Border
+            {
+                Background = PanelBrush,
+                BorderBrush = FrameBrush,
+                BorderThickness = new Thickness(1),
+                Child = _languageList,
+            },
+        };
 
         var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-        var browse = MakeButton("Sfoglia…");
+        row.Children.Add(_languageButton);
+        host.Children.Add(row);
+
+        host.Children.Add(new TextBlock
+        {
+            Text = string.Join("  ·  ", Strings.Languages.Select(language => language.NativeName)),
+            Foreground = DimBrush,
+            FontSize = 11,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 8),
+        });
+    }
+
+    private void SelectLanguageOption(string code)
+    {
+        _languageList.SelectedItem = Strings.Languages.FirstOrDefault(language => language.Code == code)
+                                     ?? Strings.Languages[0];
+
+        SetLanguageButtonText(NativeName(_draft.Language));
+    }
+
+    private void OnLanguageSelected(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_languageList.SelectedItem is not LanguageOption option) return;
+
+        _draft.Language = option.Code;
+        SetLanguageButtonText(option.NativeName);
+
+        if (_languagePopup is not null) _languagePopup.IsOpen = false;
+    }
+
+    private void SetLanguageButtonText(string name) => _languageButton.Content = name + "  ▾";
+
+    private static string NativeName(string code) =>
+        Strings.Languages.FirstOrDefault(language => language.Code == code)?.NativeName ?? code;
+
+    private void AddStartFolderRow(StackPanel host)
+    {
+        host.Children.Add(Label(Strings.Get("prefs.startFolder")));
+
+        var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+        var browse = MakeButton(Strings.Get("prefs.browse"));
         browse.Margin = new Thickness(10, 0, 0, 0);
         browse.Click += (_, _) =>
         {
@@ -256,7 +346,7 @@ public sealed class PreferencesWindow : Window
 
         host.Children.Add(new TextBlock
         {
-            Text = "Vuota = cartella utente. Un percorso passato da riga di comando ha la precedenza.",
+            Text = Strings.Get("prefs.startFolder.hint"),
             Foreground = DimBrush,
             FontSize = 11,
             TextWrapping = TextWrapping.Wrap,
@@ -264,7 +354,7 @@ public sealed class PreferencesWindow : Window
 
         host.Children.Add(new TextBlock
         {
-            Text = "Impostazioni salvate in: " + (_draft.LastPath ?? AppSettings.FilePath),
+            Text = Strings.Format("prefs.settingsPath", _draft.LastPath ?? AppSettings.FilePath),
             Foreground = DimBrush,
             FontSize = 10,
             TextWrapping = TextWrapping.Wrap,
@@ -289,14 +379,13 @@ public sealed class PreferencesWindow : Window
             _numbers[i].Slider.Value = Math.Clamp(values[i], _numbers[i].Slider.Minimum, _numbers[i].Slider.Maximum);
         }
 
-        SelectBackgroundButtons(settings.ReaderBackground);
-        _startFolder.Text = settings.StartFolder ?? string.Empty;
-    }
-
-    private void SelectBackgroundButtons(string tag)
-    {
-        _draft.ReaderBackground = tag;
+        _draft.ReaderBackground = settings.ReaderBackground;
         UpdateBackgroundButtons();
+
+        _draft.Language = settings.Language;
+        SelectLanguageOption(settings.Language);
+
+        _startFolder.Text = settings.StartFolder ?? string.Empty;
     }
 
     private void Save()
@@ -308,7 +397,7 @@ public sealed class PreferencesWindow : Window
 
     /// <summary>
     /// Chiudere con la X applica le modifiche invece di buttarle: perdere in silenzio
-    /// la cartella iniziale è peggio di un "annulla" che non annulla.
+    /// la lingua o la cartella iniziale è peggio di un "annulla" che non annulla.
     /// </summary>
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {

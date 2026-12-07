@@ -10,3 +10,11 @@ obj/
 /.cache-test/
 /build.log
 /.probe*/
+
+# installer
+/installer/publish/
+/installer/publish-standalone/
+/installer/out/
+/installer/extract/
+/installer/_*
+/installer/NuGet.packs.config

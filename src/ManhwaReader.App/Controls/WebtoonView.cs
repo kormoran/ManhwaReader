@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using ManhwaReader.App.Imaging;
+using ManhwaReader.App.Localization;
 using ManhwaReader.Core;
 using ManhwaReader.Core.Comics;
 using ManhwaReader.Core.Layout;
@@ -41,7 +42,9 @@ public sealed class WebtoonView : FrameworkElement
     private PixelSize[] _sizes = Array.Empty<PixelSize>();
     private ImageStore? _store;
     private Brush _backgroundBrush = Freeze(Color.FromRgb(0x10, 0x10, 0x10));
-    private string _status = "Apri un capitolo dal pannello a sinistra";
+    private string _status = string.Empty;
+    private string _statusKey = "viewer.empty";
+    private object?[] _statusArgs = Array.Empty<object?>();
     private bool _statusIsError;
     private double _offset;
     private double _target;
@@ -56,6 +59,7 @@ public sealed class WebtoonView : FrameworkElement
         Focusable = true;
         FocusVisualStyle = null;
         ClipToBounds = true;
+        _status = Strings.Get("viewer.empty");
 
         // Le bitmap sono già alla larghezza in pixel del dispositivo: qui resta da
         // gestire solo lo scaling residuo, quindi basta una scala di alta qualità.
@@ -128,7 +132,18 @@ public sealed class WebtoonView : FrameworkElement
         InvalidateVisual();
     }
 
-    public void ShowMessage(string message, bool isError = false)
+    public void ShowMessage(string key, params object?[] arguments)
+    {
+        SetStatus(key, isError: false, arguments);
+    }
+
+    public void ShowError(string key, params object?[] arguments)
+    {
+        SetStatus(key, isError: true, arguments);
+    }
+
+    /// <summary>Messaggio già formattato (es. eccezioni non tradotte).</summary>
+    public void ShowRawError(string message)
     {
         DetachStore();
 
@@ -138,6 +153,34 @@ public sealed class WebtoonView : FrameworkElement
         _offset = 0;
         _target = 0;
         _status = message;
+        _statusIsError = true;
+
+        InvalidateVisual();
+    }
+
+    /// <summary>Ricalcola i testi dopo un cambio di lingua.</summary>
+    public void ApplyLanguage()
+    {
+        if (_chapter is null)
+        {
+            _status = Strings.Format(_statusKey, _statusArgs);
+            InvalidateVisual();
+        }
+    }
+
+    private void SetStatus(string key, bool isError, object?[] arguments)
+    {
+        DetachStore();
+
+        _chapter = null;
+        _sizes = Array.Empty<PixelSize>();
+        _layout.Update(1, _sizes);
+        _offset = 0;
+        _target = 0;
+
+        _statusKey = key;
+        _statusArgs = arguments;
+        _status = Strings.Format(key, arguments);
         _statusIsError = isError;
 
         InvalidateVisual();
@@ -448,8 +491,9 @@ public sealed class WebtoonView : FrameworkElement
     {
         var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
-        var text = new FormattedText($"Tavola non leggibile: {pageName}", CultureInfo.CurrentUICulture,
-            FlowDirection.LeftToRight, new Typeface("Segoe UI"), 13, StatusBrush, pixelsPerDip)
+        var text = new FormattedText(Strings.Format("viewer.unreadable", pageName),
+            CultureInfo.CurrentUICulture, Strings.FlowDirection,
+            new Typeface("Segoe UI"), 13, StatusBrush, pixelsPerDip)
         {
             MaxTextWidth = Math.Max(120, width - 60),
             TextAlignment = TextAlignment.Center,
@@ -465,7 +509,7 @@ public sealed class WebtoonView : FrameworkElement
         var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var maxWidth = Math.Max(160, width - 80);
 
-        var text = new FormattedText(_status, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+        var text = new FormattedText(_status, CultureInfo.CurrentUICulture, Strings.FlowDirection,
             new Typeface("Segoe UI"), 14, _statusIsError ? ErrorBrush : StatusBrush, pixelsPerDip)
         {
             MaxTextWidth = maxWidth,

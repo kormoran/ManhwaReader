@@ -24,7 +24,7 @@ public static class ChapterFactory
             return EnsureHasImages(new FolderChapter(path), path);
         }
 
-        if (!File.Exists(path)) throw new FileNotFoundException("Percorso inesistente.", path);
+        if (!File.Exists(path)) throw new ComicException("error.notFound", path);
 
         var name = Path.GetFileName(path);
         var extension = name.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase)
@@ -38,7 +38,7 @@ public static class ChapterFactory
                 new FolderChapter(ArchiveExtractor.Extract(path, cancellationToken), recursive: true,
                     title: Path.GetFileNameWithoutExtension(name)),
                 path),
-            _ => throw new NotSupportedException($"Formato non supportato: {name}"),
+            _ => throw new ComicException("error.unsupported", name),
         };
     }
 
@@ -47,6 +47,6 @@ public static class ChapterFactory
         if (chapter.Pages.Count > 0) return chapter;
 
         chapter.Dispose();
-        throw new InvalidDataException($"Nessuna immagine .webp/.jpg/.png trovata in: {Path.GetFileName(path)}");
+        throw new ComicException("error.noImages", Path.GetFileName(path));
     }
 }

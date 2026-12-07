@@ -6,7 +6,7 @@ public static class ChapterProbe
 {
     /// <summary>Legge le dimensioni di tutte le tavole, in parallelo.</summary>
     public static PixelSize[] ReadSizes(IComicChapter chapter, CancellationToken cancellationToken = default,
-        IProgress<string>? progress = null)
+        IProgress<(int Done, int Total)>? progress = null)
     {
         var pages = chapter.Pages;
         var sizes = new PixelSize[pages.Count];
@@ -29,7 +29,7 @@ public static class ChapterProbe
                 var done = Interlocked.Increment(ref completed);
                 if (progress is not null && (done % 100 == 0 || done == pages.Count))
                 {
-                    progress.Report($"Lettura tavole {done}/{pages.Count}…");
+                    progress.Report((done, pages.Count));
                 }
             });
 
