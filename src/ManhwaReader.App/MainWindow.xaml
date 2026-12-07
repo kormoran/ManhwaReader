@@ -1,0 +1,36 @@
+<Window x:Class="ManhwaReader.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:ManhwaReader.App.Controls"
+        Title="ManhwaReader"
+        Height="900" Width="1500"
+        WindowStartupLocation="CenterScreen"
+        WindowState="Maximized"
+        Background="#101010"
+        UseLayoutRounding="True"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="LeftColumn" Width="380" MinWidth="220" />
+            <ColumnDefinition Width="6" />
+            <ColumnDefinition Width="*" MinWidth="280" />
+        </Grid.ColumnDefinitions>
+
+        <Border x:Name="LeftPaneBorder" Grid.Column="0"
+                BorderThickness="2" BorderBrush="#1E1E1E" SnapsToDevicePixels="True">
+            <controls:FileBrowserView x:Name="Browser" />
+        </Border>
+
+        <GridSplitter x:Name="Splitter" Grid.Column="1"
+                      HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                      Background="#2A2A2A"
+                      ResizeBehavior="PreviousAndNext" ResizeDirection="Columns"
+                      ShowsPreview="False" />
+
+        <Border x:Name="RightPaneBorder" Grid.Column="2"
+                BorderThickness="2" BorderBrush="#1E1E1E" SnapsToDevicePixels="True">
+            <controls:WebtoonView x:Name="Viewer" />
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <!-- Nessuna rete in questa macchina: il controllo vulnerabilità fallisce e sporca il log. -->
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+</Project>
