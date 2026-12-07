@@ -3,9 +3,24 @@
 Lettore desktop per webtoon/manhwa: finestra divisa in due, file manager a sinistra e
 strisce verticali a destra, con zoom che adatta ogni tavola alla larghezza del pannello.
 
+**Versione 1.0.0** · [Download](https://github.com/kormoran/ManhwaReader/releases/latest) ·
+[Changelog](CHANGELOG.md) · Licenza MIT
+
 ![Lettura](docs/screenshot-lettura.png)
 
 ![Libreria](docs/screenshot-libreria.png)
+
+## Download
+
+Dalla pagina [Releases](https://github.com/kormoran/ManhwaReader/releases):
+
+| Pacchetto | Dimensione | Prerequisito |
+| --- | --- | --- |
+| `ManhwaReader-1.0.0-standalone.msi` | ~55 MB | nessuno (runtime .NET 10 incluso) |
+| `ManhwaReader-1.0.0.msi` | ~4 MB | .NET 10 Desktop Runtime (x64) |
+
+Entrambi installano in `C:\Program Files\ManhwaReader`, creano le scorciatoie nel menu Start e
+sul desktop e si disinstallano da "App e funzionalità".
 
 ## Requisiti
 
@@ -15,9 +30,18 @@ strisce verticali a destra, con zoom che adatta ogni tavola alla larghezza del p
 ## Avvio
 
 ```powershell
-dotnet build ManhwaReader.sln
+.\build.ps1
 src\ManhwaReader.App\bin\Debug\net10.0-windows\ManhwaReader.exe
 ```
+
+`build.ps1` compila il progetto App (la solution `ManhwaReader.sln` contiene solo quello; il
+Core arriva per riferimento) e stampa il percorso dell'eseguibile. Opzioni: `-Run` (compila e
+avvia), `-Release`, `-Tools` (compila anche SampleGen e SmokeTest).
+
+`dotnet build .\ManhwaReader.sln` funziona anch'esso: la solution ha un solo progetto perché in
+questa shell i build di soluzione multi-progetto falliscono con "0 errori" e codice 1 (MSBuild
+non riesce a far comunicare i nodi paralleli); per gli strumenti si usa `build.ps1 -Tools`, che
+compila ogni progetto separatamente con `-m:1 -nr:false`.
 
 L'eseguibile accetta un percorso: `ManhwaReader.exe "D:\Fumetti\Serie\Capitolo 01"` oppure
 `ManhwaReader.exe "D:\Fumetti\Capitolo 01.zip"`.
@@ -94,6 +118,7 @@ controllare che non manchino traduzioni:
 ```powershell
 dotnet run --project src/ManhwaReader.App -- --check-strings report.txt
 ```
+
 ## Formati
 
 - cartella con immagini `.webp`, `.jpg`, `.jpeg`, `.png` (un capitolo per cartella)
@@ -158,8 +183,8 @@ dotnet run --project src/ManhwaReader.App -- --render-prefs shots/preferenze.png
 dotnet run --project src/ManhwaReader.App -- --stress "D:\p3p\qualche archivio.zip"
 ```
 
-In una shell confinata (sandbox DSH) la compilazione della soluzione richiede
-`-m:1 -nr:false`, perché il ripristino multi-progetto usa named pipe non consentite.
+Per compilare anche gli strumenti in una shell confinata (sandbox DSH) usare
+`.\build.ps1 -Tools`: i build multi-progetto di MSBuild possono fallire senza messaggi.
 
 ## Installazione (MSI)
 
@@ -228,11 +253,14 @@ incorpora quel runtime.
 
 ## Pubblicazione
 
+Gli installer si producono con `.\installer\build-all.ps1` (vedi "Installazione (MSI)"). Per una
+build self-contained senza installer:
+
 ```powershell
-dotnet publish src\ManhwaReader.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+dotnet publish src\ManhwaReader.App -c Release -r win-x64 --self-contained true
 ```
 
-Richiede rete la prima volta (runtime pack `Microsoft.WindowsDesktop.App.Runtime.win-x64`).
+Richiede la prima volta i runtime pack di .NET 10 (vedi "Installer autonomo").
 
 ## Limiti noti / prossimi passi
 
@@ -240,3 +268,7 @@ Richiede rete la prima volta (runtime pack `Microsoft.WindowsDesktop.App.Runtime
 - La posizione di lettura non viene memorizzata fra una sessione e l'altra.
 - I RAR dipendono da 7-Zip finché non si aggiunge SharpCompress (MIT, sola lettura, incluso nell'exe).
 - Mancano test unitari veri: per ora c'è `tools/SmokeTest`.
+
+## Licenza
+
+MIT — vedi [LICENSE](LICENSE).
