@@ -11,7 +11,7 @@
 # sezione "Installer autonomo"): senza -PacksFolder vengono cercati nel NuGet cache.
 
 param(
-    [string]$Version = '1.0.0',
+    [string]$Version = '1.0.1',
     [string]$Configuration = 'Release',
     [switch]$SelfContained,
     [string]$PacksFolder = ''

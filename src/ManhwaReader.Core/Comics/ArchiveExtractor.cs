@@ -74,6 +74,9 @@ public static class ArchiveExtractor
         if (_sevenZipProbed) return _sevenZip;
         _sevenZipProbed = true;
 
+        // Usato dai test per simulare una macchina senza 7-Zip.
+        if (Environment.GetEnvironmentVariable("MANHWA_NO_EXTERNAL_ARCHIVE_TOOLS") == "1") return null;
+
         var overridePath = Environment.GetEnvironmentVariable("MANHWA_7ZIP");
         if (!string.IsNullOrWhiteSpace(overridePath) && File.Exists(overridePath))
         {
@@ -103,6 +106,8 @@ public static class ArchiveExtractor
         if (_bsdTarProbed) return _bsdTar;
         _bsdTarProbed = true;
 
+        if (Environment.GetEnvironmentVariable("MANHWA_NO_EXTERNAL_ARCHIVE_TOOLS") == "1") return null;
+
         var systemTar = Path.Combine(Environment.SystemDirectory, "tar.exe");
         _bsdTar = File.Exists(systemTar) ? systemTar : FindOnPath("tar.exe");
         return _bsdTar;
@@ -111,6 +116,10 @@ public static class ArchiveExtractor
     private static void RunExtraction(string archivePath, string target, CancellationToken cancellationToken)
     {
         var errors = new List<string>();
+
+        // RAR: prima SharpCompress (nessuno strumento esterno), poi 7-Zip, poi tar.
+        if (IsRar(archivePath) && RarExtraction.TryExtract(archivePath, target, cancellationToken)) return;
+        if (IsRar(archivePath)) errors.Add("SharpCompress: estrazione non riuscita");
 
         var sevenZip = FindSevenZip();
         if (sevenZip is not null)
@@ -178,6 +187,13 @@ public static class ArchiveExtractor
         cancellationToken.ThrowIfCancellationRequested();
 
         lock (output) return (process.ExitCode, output.ToString());
+    }
+
+    private static bool IsRar(string path)
+    {
+        var extension = Path.GetExtension(path);
+        return extension.Equals(".rar", StringComparison.OrdinalIgnoreCase) ||
+               extension.Equals(".cbr", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string Trim(string text)

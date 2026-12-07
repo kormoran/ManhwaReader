@@ -3,7 +3,7 @@
 Lettore desktop per webtoon/manhwa: finestra divisa in due, file manager a sinistra e
 strisce verticali a destra, con zoom che adatta ogni tavola alla larghezza del pannello.
 
-**Versione 1.0.0** · [Download](https://github.com/kormoran/ManhwaReader/releases/latest) ·
+**Versione 1.0.1** · [Download](https://github.com/kormoran/ManhwaReader/releases/latest) ·
 [Changelog](CHANGELOG.md) · Licenza MIT
 
 ![Lettura](docs/screenshot-lettura.png)
@@ -16,8 +16,8 @@ Dalla pagina [Releases](https://github.com/kormoran/ManhwaReader/releases):
 
 | Pacchetto | Dimensione | Prerequisito |
 | --- | --- | --- |
-| `ManhwaReader-1.0.0-standalone.msi` | ~55 MB | nessuno (runtime .NET 10 incluso) |
-| `ManhwaReader-1.0.0.msi` | ~4 MB | .NET 10 Desktop Runtime (x64) |
+| `ManhwaReader-1.0.1-standalone.msi` | ~56 MB | nessuno (runtime .NET 10 incluso) |
+| `ManhwaReader-1.0.1.msi` | ~5 MB | .NET 10 Desktop Runtime (x64) |
 
 Entrambi installano in `C:\Program Files\ManhwaReader`, creano le scorciatoie nel menu Start e
 sul desktop e si disinstallano da "App e funzionalità".
@@ -26,25 +26,6 @@ sul desktop e si disinstallano da "App e funzionalità".
 
 - Windows 10/11 a 64 bit
 - .NET 10 SDK per compilare, .NET Desktop Runtime 10 per eseguire la build framework-dependent
-
-## Avvio
-
-```powershell
-.\build.ps1
-src\ManhwaReader.App\bin\Debug\net10.0-windows\ManhwaReader.exe
-```
-
-`build.ps1` compila il progetto App (la solution `ManhwaReader.sln` contiene solo quello; il
-Core arriva per riferimento) e stampa il percorso dell'eseguibile. Opzioni: `-Run` (compila e
-avvia), `-Release`, `-Tools` (compila anche SampleGen e SmokeTest).
-
-`dotnet build .\ManhwaReader.sln` funziona anch'esso: la solution ha un solo progetto perché in
-questa shell i build di soluzione multi-progetto falliscono con "0 errori" e codice 1 (MSBuild
-non riesce a far comunicare i nodi paralleli); per gli strumenti si usa `build.ps1 -Tools`, che
-compila ogni progetto separatamente con `-m:1 -nr:false`.
-
-L'eseguibile accetta un percorso: `ManhwaReader.exe "D:\Fumetti\Serie\Capitolo 01"` oppure
-`ManhwaReader.exe "D:\Fumetti\Capitolo 01.zip"`.
 
 ## Comandi
 
@@ -124,10 +105,11 @@ dotnet run --project src/ManhwaReader.App -- --check-strings report.txt
 - cartella con immagini `.webp`, `.jpg`, `.jpeg`, `.png` (un capitolo per cartella)
 - archivi `.zip`, `.cbz`, `.tar`, `.tgz`, `.rar`, `.cbr`
 
-ZIP vengono letti direttamente; TAR e RAR vengono estratti una volta in
-`%LOCALAPPDATA%\ManhwaReader\cache\archives` (la cache si può spostare con la variabile
-d'ambiente `MANHWA_CACHE`). L'estrazione di TAR/RAR usa `7z.exe` (preferito) oppure `tar.exe`
-di Windows come ripiego: senza 7-Zip installato i RAR non si aprono.
+ZIP e RAR normali vengono letti **direttamente**, senza estrarli: gli RAR passano da
+SharpCompress (incluso nell'app), quindi **7-Zip non serve più** per i RAR. Restano letti in
+cache (cartella `%LOCALAPPDATA%\ManhwaReader\cache\archives`, spostabile con `MANHWA_CACHE`):
+i RAR **solidi**, i TAR (`tar.exe`) e i casi che SharpCompress non gestisce, dove si ripiega
+su `7z.exe` e poi su `tar.exe`.
 
 Ordinamento naturale dei nomi (`tavola 2` prima di `tavola 10`), esclusione di file non
 immagine e di cartelle di servizio (`__MACOSX`, `Thumbs.db`, `ComicInfo.xml`).
@@ -163,110 +145,25 @@ tools/SampleGen         genera una libreria di prova in samples/
 tools/SmokeTest         verifica senza interfaccia: cartelle, ZIP, TAR, WebP, layout; con --inspect analizza un file
 ```
 
-## Strumenti di sviluppo
-
-```powershell
-# libreria di prova (due capitoli, uno ZIP, un TAR, una striscia da 9000 px)
-dotnet run --project tools/SampleGen -- samples
-
-# verifica logica di base
-dotnet run --project tools/SmokeTest -- samples
-
-# analisi di un archivio o cartella reale (pagine, dimensioni, tempi di decodifica)
-dotnet run --project tools/SmokeTest -- --inspect "D:\p3p\qualche archivio.zip"
-
-# disegna l'interfaccia in un PNG (diagnostica, senza mostrare finestre)
-dotnet run --project src/ManhwaReader.App -- --render shots/ui.png "samples\Serie Demo\Capitolo 01" --split 380 --scroll 3000
-dotnet run --project src/ManhwaReader.App -- --render-prefs shots/preferenze.png
-
-# prova di scorrimento con verifica della cache (avanti/indietro, poi salva un PNG in %TEMP%)
-dotnet run --project src/ManhwaReader.App -- --stress "D:\p3p\qualche archivio.zip"
-```
-
-Per compilare anche gli strumenti in una shell confinata (sandbox DSH) usare
-`.\build.ps1 -Tools`: i build multi-progetto di MSBuild possono fallire senza messaggi.
-
 ## Installazione (MSI)
 
-Ci sono due pacchetti, con lo stesso prodotto e lo stesso `UpgradeCode` (si possono installare
-uno sopra l'altro):
-
-| Pacchetto | Dimensione | Prerequisito |
-| --- | --- | --- |
-| `ManhwaReader-1.0.0.msi` | ~4 MB | .NET 10 Desktop Runtime (x64) |
-| `ManhwaReader-1.0.0-standalone.msi` | ~55 MB | nessuno (runtime incluso) |
-
-```powershell
-.\installer\build-all.ps1          # crea tutti e due
-.\installer\build-msi.ps1          # solo il leggero
-.\installer\build-msi.ps1 -SelfContained   # solo l'autonomo
-```
-
-Entrambi:
-
-- installano in `C:\Program Files\ManhwaReader` (perMachine, serve l'elevazione);
-- creano la scorciatoia nel menu Start e sul desktop;
-- si disinstallano da "App e funzionalità";
-- usano `UpgradeCode` fisso: le versioni successive si installano sopra la precedente
+- Si installa in `C:\Program Files\ManhwaReader` (per tutti gli utenti, serve l'elevazione);
+- crea la shortcut nel menu Start e sul desktop;
+- si disinstalla da "App e funzionalità";
+- usa `UpgradeCode` fisso: le versioni successive si installeranno sopra la precedente
   (`MajorUpgrade`, con blocco dei downgrade).
 
-Se manca .NET, l'app framework-dependent lo segnala all'avvio con il link per scaricarlo;
-l'autonomo non richiede nulla.
-
+Se manca .NET, l'app framework-dependent lo segnala all'avvio con il link per scaricarlo.
 Per una nuova versione aggiornare `Version` in `installer\ManhwaReader.wxs` e il parametro
 `-Version` degli script.
-
 WiX Toolset v7 richiede l'accettazione della EULA OSMF: gli script passano `-acceptEula wix7`
 per la singola build; per renderla permanente: `wix eula accept wix7`.
-
-### Installer autonomo (runtime incluso)
-
-Un MSI che non richieda .NET sul PC di destinazione si costruisce con `-SelfContained`: il
-runtime viene copiato dentro il pacchetto (il MSI passa da ~4 MB a ~55 MB). Servono i tre
-runtime pack di .NET 10 x64, da scaricare **col browser** su una macchina con rete e copiare
-in una cartella (es. `C:\packs`):
-
-| Pacchetto | URL |
-| --- | --- |
-| `Microsoft.NETCore.App.Runtime.win-x64` 10.0.13 | `https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.win-x64/10.0.13/microsoft.netcore.app.runtime.win-x64.10.0.13.nupkg` |
-| `Microsoft.WindowsDesktop.App.Runtime.win-x64` 10.0.13 | `https://api.nuget.org/v3-flatcontainer/microsoft.windowsdesktop.app.runtime.win-x64/10.0.13/microsoft.windowsdesktop.app.runtime.win-x64.10.0.13.nupkg` |
-| `Microsoft.AspNetCore.App.Runtime.win-x64` 10.0.13 | `https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.app.runtime.win-x64/10.0.13/microsoft.aspnetcore.app.runtime.win-x64.10.0.13.nupkg` |
-
-Poi:
-
-```powershell
-.\installer\build-msi.ps1 -SelfContained -PacksFolder C:\packs
-```
-
-`-PacksFolder` crea un NuGet.config temporaneo con la sola cartella dei pack, così il restore
-non prova a contattare nuget.org (che in questa macchina non risponde). Se invece il PC ha
-rete da una shell normale, basta senza opzioni:
-
-```powershell
-dotnet publish src\ManhwaReader.App -c Release -r win-x64 --self-contained true
-```
-
-e NuGet scarica i pack da solo nel cache utente.
-
-La versione dei pack deve stare nella stessa banda del runtime (10.0.x): con 10.0.13 si
-incorpora quel runtime.
-
-## Pubblicazione
-
-Gli installer si producono con `.\installer\build-all.ps1` (vedi "Installazione (MSI)"). Per una
-build self-contained senza installer:
-
-```powershell
-dotnet publish src\ManhwaReader.App -c Release -r win-x64 --self-contained true
-```
-
-Richiede la prima volta i runtime pack di .NET 10 (vedi "Installer autonomo").
 
 ## Limiti noti / prossimi passi
 
 - Nessuna barra di scorrimento visibile: lo scorrimento è affidato a tastiera e rotella.
 - La posizione di lettura non viene memorizzata fra una sessione e l'altra.
-- I RAR dipendono da 7-Zip finché non si aggiunge SharpCompress (MIT, sola lettura, incluso nell'exe).
+- Gli archivi RAR **multi-volume** sono gestiti nel codice ma non ancora verificati su un archivio reale; gli RAR cifrati non sono supportati.
 - Mancano test unitari veri: per ora c'è `tools/SmokeTest`.
 
 ## Licenza

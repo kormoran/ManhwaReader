@@ -34,12 +34,25 @@ public static class ChapterFactory
         return extension switch
         {
             "zip" or "cbz" => EnsureHasImages(new ZipChapter(path), path),
-            "rar" or "cbr" or "tar" or "tgz" or "tar.gz" => EnsureHasImages(
+            "rar" or "cbr" => OpenRar(path, cancellationToken),
+            "tar" or "tgz" or "tar.gz" => EnsureHasImages(
                 new FolderChapter(ArchiveExtractor.Extract(path, cancellationToken), recursive: true,
                     title: Path.GetFileNameWithoutExtension(name)),
                 path),
             _ => throw new ComicException("error.unsupported", name),
         };
+    }
+
+    /// <summary>RAR: lettura diretta se non è solido, altrimenti estrazione in cache.</summary>
+    private static IComicChapter OpenRar(string path, CancellationToken cancellationToken)
+    {
+        var direct = RarChapter.TryOpen(path);
+        if (direct is not null) return EnsureHasImages(direct, path);
+
+        return EnsureHasImages(
+            new FolderChapter(ArchiveExtractor.Extract(path, cancellationToken), recursive: true,
+                title: Path.GetFileNameWithoutExtension(path)),
+            path);
     }
 
     private static IComicChapter EnsureHasImages(IComicChapter chapter, string path)

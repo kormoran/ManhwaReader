@@ -4,6 +4,25 @@ Tutte le modifiche rilevanti di ManhwaReader. Formato basato su
 [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versioni con
 [Semantic Versioning](https://semver.org/lang/it/).
 
+## [1.0.1] - 2026-12-07
+
+### Aggiunto
+
+- Lettura **nativa degli archivi RAR** tramite SharpCompress (MIT): i RAR normali si aprono
+  senza estrarli e senza 7-Zip (un archivio da 44 MB si apre in ~120 ms). 7-Zip resta solo
+  come ripiego per i casi non gestiti.
+- Predisposto il supporto ai **RAR multi-volume** (`nome.partN.rar`, oppure `nome.rar` +
+  `nome.r00`, `nome.r01`…): da verificare su un archivio reale.
+- I RAR **solidi** vengono estratti in cache con SharpCompress, in lettura sequenziale.
+
+### Cambiato
+
+- Gli installer includono `SharpCompress.dll`: il pacchetto leggero passa da ~4 a ~5 MB,
+  l'autonomo da ~55 a ~56 MB.
+
+### Non supportato
+
+- Archivi RAR cifrati (servirebbe la password).
 ## [1.0.0] - 2026-12-07
 
 Prima versione rilasciata.
@@ -55,4 +74,5 @@ Prima versione rilasciata.
 - Gli archivi RAR richiedono 7-Zip installato (o `tar.exe` come ripiego).
 - I test sono un harness (`tools/SmokeTest`), non una suite unitaria.
 
+[1.0.1]: https://github.com/kormoran/ManhwaReader/releases/tag/v1.0.1
 [1.0.0]: https://github.com/kormoran/ManhwaReader/releases/tag/v1.0.0

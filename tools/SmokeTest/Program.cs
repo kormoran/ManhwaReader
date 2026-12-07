@@ -9,6 +9,14 @@ using ManhwaReader.Core.Text;
 // Uso: dotnet run --project tools/SmokeTest [cartellaSamples]
 //      dotnet run --project tools/SmokeTest -- --inspect <cartella|archivio>
 
+if (args.Length >= 2 && args[0] == "--extract")
+{
+    var extracted = ArchiveExtractor.Extract(args[1]);
+    var count = Directory.GetFiles(extracted, "*", SearchOption.AllDirectories).Length;
+    Console.WriteLine($"estratto in {extracted}: {count} file");
+    return 0;
+}
+
 if (args.Length >= 2 && args[0] == "--inspect")
 {
     var bucket = args.Length >= 3 && int.TryParse(args[2], out var parsed) ? parsed : 1280;
@@ -117,7 +125,7 @@ static int Inspect(string path, int bucket)
     var stopwatch = Stopwatch.StartNew();
 
     using var chapter = ChapterFactory.Open(path);
-    Console.WriteLine($"aperto in {stopwatch.ElapsedMilliseconds} ms: {chapter.Pages.Count} pagine, titolo \"{chapter.Title}\"");
+    Console.WriteLine($"aperto in {stopwatch.ElapsedMilliseconds} ms: {chapter.Pages.Count} pagine, titolo \"{chapter.Title}\", tipo {chapter.GetType().Name}");
 
     for (var i = 0; i < Math.Min(10, chapter.Pages.Count); i++)
     {
