@@ -129,8 +129,20 @@ public sealed class FolderPickerWindow : Window
 
     private void Choose()
     {
-        SelectedPath = _current;
+        SelectedPath = ResolveSelection();
         DialogResult = true;
+    }
+
+    /// <summary>
+    /// Vince la cartella evidenziata nell'elenco; se non c'è selezione (o è "..") si usa la
+    /// cartella in cui ci si trova. Prima si restituiva sempre la cartella corrente, quindi
+    /// selezionare una sottocartella e premere il pulsante salvava quella sbagliata.
+    /// </summary>
+    public string? ResolveSelection()
+    {
+        if (_list.SelectedItem is not FolderEntry entry) return _current;
+        if (entry.IsParent) return string.IsNullOrEmpty(entry.Path) ? _current : entry.Path;
+        return entry.Path;
     }
 
     private void Load(string? path)
@@ -143,7 +155,7 @@ public sealed class FolderPickerWindow : Window
         if (path is not null)
         {
             var parent = Directory.GetParent(path)?.FullName;
-            _items.Add(new FolderEntry("..", parent ?? string.Empty));
+            _items.Add(new FolderEntry("..", parent ?? string.Empty, IsParent: true));
         }
 
         try
@@ -195,7 +207,8 @@ public sealed class FolderPickerWindow : Window
             Diag.Log("folder picker: " + ex.Message);
         }
 
-        if (_items.Count > 0) _list.SelectedIndex = 0;
+        // Nessuna selezione iniziale: così "Seleziona" senza toccare nulla prende la cartella corrente.
+        _list.SelectedIndex = -1;
     }
 
     private void GoUp()
@@ -253,7 +266,7 @@ public sealed class FolderPickerWindow : Window
         return brush;
     }
 
-    private sealed record FolderEntry(string Name, string Path)
+    private sealed record FolderEntry(string Name, string Path, bool IsParent = false)
     {
         public override string ToString() => Name;
     }

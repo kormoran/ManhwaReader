@@ -363,10 +363,8 @@ public static class Strings
         },
         ["picker.choose"] = new[]
         {
-            "Seleziona questa cartella", "Select this folder", "选择此文件夹", "यह फ़ोल्डर चुनें",
-            "Seleccionar esta carpeta", "Sélectionner ce dossier", "اختيار هذا المجلد",
-            "এই ফোল্ডার নির্বাচন করুন", "Выбрать эту папку", "Selecionar esta pasta",
-            "یہ فولڈر منتخب کریں",
+            "Seleziona", "Select", "选择", "चुनें", "Seleccionar", "Sélectionner", "اختيار",
+            "নির্বাচন করুন", "Выбрать", "Selecionar", "منتخب کریں",
         },
         ["error.noImages"] = new[]
         {

@@ -19,7 +19,7 @@ public partial class FileBrowserView : UserControl
 
     private string? _current;
     private BrowserItem? _pending;
-    private bool _initialised;
+
     private bool _suppressSelection;
 
     private int _folders;
@@ -42,7 +42,6 @@ public partial class FileBrowserView : UserControl
         };
 
         PreviewMouseDown += (_, _) => PaneActivated?.Invoke(this, EventArgs.Empty);
-        Loaded += OnLoaded;
     }
 
     public event EventHandler<string>? ChapterRequested;
@@ -133,6 +132,7 @@ public partial class FileBrowserView : UserControl
 
     public void Navigate(string? path)
     {
+        Diag.Log($"browser.navigate '{path}'");
         _openTimer.Stop();
         _current = path;
         UpButton.IsEnabled = path is not null;
@@ -358,12 +358,6 @@ public partial class FileBrowserView : UserControl
         }
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
-    {
-        if (_initialised) return;
-        _initialised = true;
-        LoadInitial();
-    }
 
     private void List_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

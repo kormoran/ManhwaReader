@@ -15,6 +15,14 @@ Tutte le modifiche rilevanti di ManhwaReader. Formato basato su
   `nome.r00`, `nome.r01`…): da verificare su un archivio reale.
 - I RAR **solidi** vengono estratti in cache con SharpCompress, in lettura sequenziale.
 
+### Corretto
+
+- La **cartella iniziale** salvata nelle preferenze non veniva usata all''avvio: il file manager
+  si ricaricava sulla cartella utente subito dopo la navigazione iniziale.
+- Il **selettore cartelle** restituiva la cartella in cui si trovava invece di quella
+  evidenziata; ora vince la selezione (o, se non c''è, la cartella corrente) e il pulsante si
+  chiama "Seleziona".
+
 ### Cambiato
 
 - Gli installer includono `SharpCompress.dll`: il pacchetto leggero passa da ~4 a ~5 MB,
