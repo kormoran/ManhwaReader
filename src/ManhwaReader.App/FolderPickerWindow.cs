@@ -28,6 +28,7 @@ public sealed class FolderPickerWindow : Window
     public FolderPickerWindow(string? startDirectory)
     {
         Title = Strings.Get("picker.title");
+        Icon = AppIcon.Window;
         FlowDirection = Strings.FlowDirection;
         Width = 600;
         Height = 540;

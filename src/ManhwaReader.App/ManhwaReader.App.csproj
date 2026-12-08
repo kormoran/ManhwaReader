@@ -7,9 +7,14 @@
     <AssemblyName>ManhwaReader</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Version>1.0.1</Version>
+    <ApplicationIcon>..\..\ManhwaReader.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\ManhwaReader.Core\ManhwaReader.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\ManhwaReader.ico" Link="ManhwaReader.ico" />
   </ItemGroup>
 </Project>

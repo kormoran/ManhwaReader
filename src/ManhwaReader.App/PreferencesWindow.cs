@@ -30,6 +30,7 @@ public sealed class PreferencesWindow : Window
         _draft = draft;
 
         Title = Strings.Get("prefs.title");
+        Icon = AppIcon.Window;
         FlowDirection = Strings.FlowDirection;
         Width = 700;
         Height = 760;

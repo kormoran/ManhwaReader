@@ -14,6 +14,8 @@ Tutte le modifiche rilevanti di ManhwaReader. Formato basato su
 - Predisposto il supporto ai **RAR multi-volume** (`nome.partN.rar`, oppure `nome.rar` +
   `nome.r00`, `nome.r01`…): da verificare su un archivio reale.
 - I RAR **solidi** vengono estratti in cache con SharpCompress, in lettura sequenziale.
+- **Icona del programma**: nell'eseguibile, nella finestra e nei dialoghi, e come icona in
+  "App e funzionalità" per l'installer.
 
 ### Corretto
 

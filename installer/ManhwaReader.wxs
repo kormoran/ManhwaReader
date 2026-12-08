@@ -17,6 +17,9 @@
     <MajorUpgrade
         DowngradeErrorMessage="Una versione piu recente di ManhwaReader e gia installata." />
 
+    <Icon Id="AppIcon" SourceFile="..\ManhwaReader.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+
     <MediaTemplate EmbedCab="yes" />
 
     <StandardDirectory Id="ProgramFiles64Folder">

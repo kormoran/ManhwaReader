@@ -45,6 +45,7 @@ public partial class MainWindow : Window
         Strings.SetLanguage(_settings.Language);
 
         InitializeComponent();
+        Icon = AppIcon.Window;
         Diag.Log("InitializeComponent done");
 
         _startupPath = startupPath ?? Environment.GetCommandLineArgs()
