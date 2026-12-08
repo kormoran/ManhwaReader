@@ -4,7 +4,7 @@
   <Package
       Name="ManhwaReader"
       Manufacturer="ManhwaReader"
-      Version="1.0.1.0"
+      Version="1.0.2.0"
       UpgradeCode="7F3B1C2D-4A5E-4B6C-8D7E-9F0A1B2C3D4E"
       Scope="perMachine"
       Language="1033"

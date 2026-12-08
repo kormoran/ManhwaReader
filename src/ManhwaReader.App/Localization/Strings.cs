@@ -164,6 +164,20 @@ public static class Strings
             "Preferências (Ctrl+,)",
             "ترجیحات (Ctrl+,)",
         },
+        ["browser.tip.about"] = new[]
+        {
+            "Informazioni su ManhwaReader (F1)",
+            "About ManhwaReader (F1)",
+            "关于 ManhwaReader (F1)",
+            "ManhwaReader के बारे में (F1)",
+            "Acerca de ManhwaReader (F1)",
+            "À propos de ManhwaReader (F1)",
+            "حول ManhwaReader (F1)",
+            "ManhwaReader সম্পর্কে (F1)",
+            "О ManhwaReader (F1)",
+            "Sobre o ManhwaReader (F1)",
+            "ManhwaReader کے بارے میں (F1)",
+        },
         ["browser.tip.goto"] = new[]
         {
             "Vai alla tavola: scrivi il numero e premi Invio",
@@ -217,6 +231,48 @@ public static class Strings
             "Tavola {0} / {1}", "Page {0} / {1}", "第 {0} / {1} 页", "पृष्ठ {0} / {1}",
             "Página {0} / {1}", "Page {0} / {1}", "الصفحة {0} / {1}", "পৃষ্ঠা {0} / {1}",
             "Страница {0} / {1}", "Página {0} / {1}", "صفحہ {0} / {1}",
+        },
+        ["about.title"] = new[]
+        {
+            "Informazioni su ManhwaReader",
+            "About ManhwaReader",
+            "关于 ManhwaReader",
+            "ManhwaReader के बारे में",
+            "Acerca de ManhwaReader",
+            "À propos de ManhwaReader",
+            "حول ManhwaReader",
+            "ManhwaReader সম্পর্কে",
+            "О ManhwaReader",
+            "Sobre o ManhwaReader",
+            "ManhwaReader کے بارے میں",
+        },
+        ["about.version"] = new[]
+        {
+            "Versione {0}",
+            "Version {0}",
+            "版本 {0}",
+            "संस्करण {0}",
+            "Versión {0}",
+            "Version {0}",
+            "الإصدار {0}",
+            "সংস্করণ {0}",
+            "Версия {0}",
+            "Versão {0}",
+            "ورژن {0}",
+        },
+        ["about.close"] = new[]
+        {
+            "Chiudi",
+            "Close",
+            "关闭",
+            "बंद करें",
+            "Cerrar",
+            "Fermer",
+            "إغلاق",
+            "বন্ধ করুন",
+            "Закрыть",
+            "Fechar",
+            "بند کریں",
         },
         ["prefs.title"] = new[]
         {

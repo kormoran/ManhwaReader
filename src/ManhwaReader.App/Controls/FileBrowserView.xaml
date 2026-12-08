@@ -18,6 +18,9 @@
                 <Button x:Name="PreferencesButton" DockPanel.Dock="Right" Width="26" Height="22" Margin="6,0,0,0"
                         Content="⚙" Click="PreferencesButton_Click" Focusable="False"
                         ToolTip="Preferenze (Ctrl+,)" />
+                <Button x:Name="AboutButton" DockPanel.Dock="Right" Width="26" Height="22" Margin="6,0,0,0"
+                        Content="i" FontFamily="Georgia" FontStyle="Italic" Click="AboutButton_Click"
+                        Focusable="False" ToolTip="Informazioni su ManhwaReader (F1)" />
                 <TextBlock x:Name="PathText" Foreground="#CFCFCF" FontSize="12" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
                            ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />

@@ -3,7 +3,7 @@
 Lettore desktop per webtoon/manhwa: finestra divisa in due, file manager a sinistra e
 strisce verticali a destra, con zoom che adatta ogni tavola alla larghezza del pannello.
 
-**Versione 1.0.1** · [Download](https://github.com/kormoran/ManhwaReader/releases/latest) ·
+**Versione 1.0.2** · [Download](https://github.com/kormoran/ManhwaReader/releases/latest) ·
 [Changelog](CHANGELOG.md) · Licenza MIT
 
 ![Lettura](docs/screenshot-lettura.png)
@@ -16,8 +16,8 @@ Dalla pagina [Releases](https://github.com/kormoran/ManhwaReader/releases):
 
 | Pacchetto | Dimensione | Prerequisito |
 | --- | --- | --- |
-| `ManhwaReader-1.0.1-standalone.msi` | ~56 MB | nessuno (runtime .NET 10 incluso) |
-| `ManhwaReader-1.0.1.msi` | ~5 MB | .NET 10 Desktop Runtime (x64) |
+| `ManhwaReader-1.0.2-standalone.msi` | ~56 MB | nessuno (runtime .NET 10 incluso) |
+| `ManhwaReader-1.0.2.msi` | ~5 MB | .NET 10 Desktop Runtime (x64) |
 
 Entrambi installano in `C:\Program Files\ManhwaReader`, creano le scorciatoie nel menu Start e
 sul desktop e si disinstallano da "App e funzionalità".
@@ -41,6 +41,7 @@ sul desktop e si disinstallano da "App e funzionalità".
 | `Backspace` o freccia `↑` in alto | cartella superiore |
 | `Ctrl+,` o il pulsante `⚙` | apre le preferenze |
 | Numero nella casella in basso + `Invio` | salta a quella tavola |
+| `F1` | informazioni su ManhwaReader e crediti |
 | `F11` | fullscreen senza bordi |
 | `Esc` | esce dal fullscreen (la finestra resta massimizzata) |
 

@@ -50,6 +50,8 @@ public partial class FileBrowserView : UserControl
 
     public event EventHandler? PreferencesRequested;
 
+    public event EventHandler? AboutRequested;
+
     /// <summary>Chiede di saltare a una tavola (numero a partire da 1).</summary>
     public event EventHandler<int>? PageJumpRequested;
 
@@ -58,6 +60,7 @@ public partial class FileBrowserView : UserControl
     {
         UpButton.ToolTip = Strings.Get("browser.tip.up");
         PreferencesButton.ToolTip = Strings.Get("browser.tip.prefs");
+        AboutButton.ToolTip = Strings.Get("browser.tip.about");
         GotoBox.ToolTip = Strings.Get("browser.tip.goto");
         PathText.Text = _current ?? Strings.Get("browser.thisPc");
 
@@ -397,6 +400,9 @@ public partial class FileBrowserView : UserControl
 
     private void PreferencesButton_Click(object sender, RoutedEventArgs e) =>
         PreferencesRequested?.Invoke(this, EventArgs.Empty);
+
+    private void AboutButton_Click(object sender, RoutedEventArgs e) =>
+        AboutRequested?.Invoke(this, EventArgs.Empty);
 
     private void GotoBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
     {

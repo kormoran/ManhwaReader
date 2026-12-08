@@ -57,6 +57,7 @@ public partial class MainWindow : Window
         Viewer.VisiblePageChanged += (_, e) => Browser.SetPageInfo(e.Page, e.Total);
         Browser.ChapterRequested += (_, path) => OpenChapterAsync(path);
         Browser.PreferencesRequested += (_, _) => OpenPreferences();
+        Browser.AboutRequested += (_, _) => OpenAbout();
         Browser.PageJumpRequested += (_, page) =>
         {
             Viewer.JumpToPage(page);
@@ -126,6 +127,12 @@ public partial class MainWindow : Window
             _settings.PageStepRatio, _settings.ScrollSmoothingMs, _settings.CacheMegabytes,
             _settings.PageGapPixels);
         Viewer.SetBackground(_settings.BackgroundColor);
+    }
+
+    private void OpenAbout()
+    {
+        var dialog = new AboutWindow { Owner = this };
+        dialog.ShowDialog();
     }
 
     private void OpenPreferences()
@@ -304,6 +311,11 @@ public partial class MainWindow : Window
         {
             case Key.OemComma when IsControlDown:
                 OpenPreferences();
+                e.Handled = true;
+                break;
+
+            case Key.F1:
+                OpenAbout();
                 e.Handled = true;
                 break;
 

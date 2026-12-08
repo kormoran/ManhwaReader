@@ -35,6 +35,16 @@ public partial class App : Application
             return;
         }
 
+        // Diagnostica: "ManhwaReader --render-about <png>" disegna il dialog Informazioni.
+        var aboutIndex = Array.IndexOf(e.Args, "--render-about");
+        if (aboutIndex >= 0 && aboutIndex + 1 < e.Args.Length)
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _ = RenderAboutAsync(e.Args[aboutIndex + 1]);
+            base.OnStartup(e);
+            return;
+        }
+
         // Diagnostica: "ManhwaReader --render-picker <png> [cartella]" disegna il selettore cartelle.
         var pickerIndex = Array.IndexOf(e.Args, "--render-picker");
         if (pickerIndex >= 0 && pickerIndex + 1 < e.Args.Length)
@@ -156,6 +166,44 @@ public partial class App : Application
             }
 
             SavePng(host, target, size);
+        }
+        catch (Exception ex)
+        {
+            File.WriteAllText(target + ".error.txt", ex.ToString());
+        }
+
+        Shutdown();
+    }
+
+    private async Task RenderAboutAsync(string target)
+    {
+        try
+        {
+            var settings = Settings.AppSettings.Load();
+            Localization.Strings.SetLanguage(settings.Language);
+
+            var window = new AboutWindow();
+            if (window.Content is not FrameworkElement content)
+            {
+                File.WriteAllText(target + ".error.txt", "Contenuto non disponibile.");
+                Shutdown();
+                return;
+            }
+
+            window.Content = null;
+
+            var size = new Size(460, 372);
+            var bounds = new Rect(size);
+
+            for (var pass = 0; pass < 3; pass++)
+            {
+                content.Measure(size);
+                content.Arrange(bounds);
+                content.UpdateLayout();
+                await Task.Delay(80);
+            }
+
+            SavePng(content, target, size);
         }
         catch (Exception ex)
         {

@@ -4,6 +4,13 @@ Tutte le modifiche rilevanti di ManhwaReader. Formato basato su
 [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versioni con
 [Semantic Versioning](https://semver.org/lang/it/).
 
+## [1.0.2] - 2026-12-08
+
+### Aggiunto
+
+- Dialog **Informazioni** (`F1` o pulsante "i" nella barra del pannello sinistro): versione del
+  programma, crediti dell'applicazione e dell'icona (Icon art by Magnific,
+  https://www.flaticon.com/authors/magnific) con link cliccabile.
 ## [1.0.1] - 2026-12-07
 
 ### Aggiunto
@@ -84,5 +91,6 @@ Prima versione rilasciata.
 - Gli archivi RAR richiedono 7-Zip installato (o `tar.exe` come ripiego).
 - I test sono un harness (`tools/SmokeTest`), non una suite unitaria.
 
+[1.0.2]: https://github.com/kormoran/ManhwaReader/releases/tag/v1.0.2
 [1.0.1]: https://github.com/kormoran/ManhwaReader/releases/tag/v1.0.1
 [1.0.0]: https://github.com/kormoran/ManhwaReader/releases/tag/v1.0.0
