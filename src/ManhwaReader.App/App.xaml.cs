@@ -21,7 +21,10 @@ public partial class App : Application
             var issues = Localization.Strings.Validate();
             File.WriteAllLines(e.Args[checkIndex + 1],
                 issues.Count == 0 ? new[] { "OK" } : issues);
-            Shutdown();
+
+            // Shutdown() qui non basta: la finestra non esiste ancora e il dispatcher non è
+            // partito, quindi il processo resterebbe vivo senza interfaccia. Uscita diretta.
+            Environment.Exit(issues.Count == 0 ? 0 : 1);
             return;
         }
 

@@ -3,6 +3,8 @@
 Lettore desktop per webtoon/manhwa: finestra divisa in due, file manager a sinistra e
 strisce verticali a destra, con zoom che adatta ogni tavola alla larghezza del pannello.
 
+[![CI](https://github.com/kormoran/ManhwaReader/actions/workflows/ci.yml/badge.svg)](https://github.com/kormoran/ManhwaReader/actions/workflows/ci.yml)
+
 **Versione 1.0.2** · [Download](https://github.com/kormoran/ManhwaReader/releases/latest) ·
 [Changelog](CHANGELOG.md) · Licenza MIT
 

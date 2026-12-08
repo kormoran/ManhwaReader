@@ -1,0 +1,69 @@
+name: CI
+
+# Compila l'app e gli strumenti, verifica le traduzioni e lancia lo smoke test
+# su una macchina Windows pulita a ogni push su main e a ogni pull request.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # La cache di estrazione usa %LOCALAPPDATA%; per lo smoke test la spostiamo nel temp del runner.
+  MANHWA_CACHE: ${{ runner.temp }}\cache
+
+jobs:
+  build-and-test:
+    name: Build e test (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Installa .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Directory.Build.props
+
+      - name: Compila app e strumenti
+        run: |
+          dotnet build ManhwaReader.sln -c Debug
+          dotnet build tools/SampleGen/SampleGen.csproj -c Debug
+          dotnet build tools/SmokeTest/SmokeTest.csproj -c Debug
+
+      - name: Verifica le traduzioni
+        shell: pwsh
+        run: |
+          $dll = 'src/ManhwaReader.App/bin/Debug/net10.0-windows/ManhwaReader.dll'
+          $report = Join-Path $env:RUNNER_TEMP 'strings.txt'
+          dotnet $dll --check-strings $report
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $report)) {
+            throw "Verifica traduzioni non riuscita (exit $LASTEXITCODE)."
+          }
+          Get-Content $report
+          if ((Get-Content $report -Raw).Trim() -ne 'OK') {
+            throw 'Traduzioni mancanti o non allineate: vedi il report qui sopra.'
+          }
+
+      - name: Genera i campioni di prova
+        run: dotnet run --project tools/SampleGen/SampleGen.csproj -c Debug --no-build -- "${{ runner.temp }}\samples"
+
+      - name: Smoke test (layout, proiezioni, formati)
+        run: tools/SmokeTest/bin/Debug/net10.0/SmokeTest.exe "${{ runner.temp }}\samples"
+
