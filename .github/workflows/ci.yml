@@ -19,8 +19,6 @@ concurrency:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  # La cache di estrazione usa %LOCALAPPDATA%; per lo smoke test la spostiamo nel temp del runner.
-  MANHWA_CACHE: ${{ runner.temp }}\cache
 
 jobs:
   build-and-test:
@@ -65,5 +63,8 @@ jobs:
         run: dotnet run --project tools/SampleGen/SampleGen.csproj -c Debug --no-build -- "${{ runner.temp }}\samples"
 
       - name: Smoke test (layout, proiezioni, formati)
+        # La cache di estrazione usa %LOCALAPPDATA%; qui la spostiamo nel temp del runner.
+        env:
+          MANHWA_CACHE: ${{ runner.temp }}\cache
         run: tools/SmokeTest/bin/Debug/net10.0/SmokeTest.exe "${{ runner.temp }}\samples"
 
